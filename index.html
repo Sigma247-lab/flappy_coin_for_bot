@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flappy Coin</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Верхняя панель во время игры */
+    .hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: max(14px, env(safe-area-inset-top)) 16px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      transition: transform 0.1s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .score-pill {
+      padding: 9px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.58);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .score-pill.new-record {
+      border-color: #fbbf24;
+      color: #fef08a;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.55);
+    }
+
+    /* Рекорд в правом верхнем углу меню */
+    .menu-best {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      right: 16px;
+      z-index: 15;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.62);
+      border: 2px solid rgba(251, 191, 36, 0.7);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fef08a;
+      font-size: 19px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Оверлеи (Меню, Пауза, Конец игры) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 14;
+      padding: 24px;
+    }
+
+    .overlay.dimmed {
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .title-wrap {
+      text-align: center;
+      margin-bottom: 130px;
+    }
+
+    .game-title {
+      font-size: clamp(36px, 9vw, 52px);
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 1px;
+      text-shadow: 0 5px 0 #1e3a5f, 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .game-subtitle {
+      margin-top: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 310px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 24px;
+      padding: 26px 22px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-title {
+      font-size: 28px;
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+
+    .modal-stats {
+      font-size: 17px;
+      color: #cbd5e1;
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .modal-stats strong {
+      color: #fff;
+      font-size: 21px;
+    }
+
+    .record-badge {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f59e0b, #fde047);
+      color: #451a03;
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.5);
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .btn {
+      width: 100%;
+      max-width: 250px;
+      margin: 0 auto;
+      padding: 16px 28px;
+      border: none;
+      border-radius: 16px;
+      font-size: 19px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #fff;
+      box-shadow: 0 6px 0 #15803d, 0 12px 24px rgba(22, 163, 74, 0.4);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+      color: #fff;
+      box-shadow: 0 5px 0 #991b1b, 0 10px 20px rgba(220, 38, 38, 0.35);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+    }
+
+    /* Баннер поздравления с новым рекордом прямо во время игры */
+    .record-toast {
+      position: fixed;
+      top: calc(max(14px, env(safe-area-inset-top)) + 62px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px) scale(0.9);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+      padding: 11px 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f59e0b, #facc15);
+      color: #422006;
+      font-size: 17px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.55);
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .record-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Правый верхний угол меню: максимальный рекорд -->
+  <div id="menuBest" class="menu-best">🏆 <span id="menuBestVal">0</span></div>
+
+  <!-- Главное меню (только кнопка Играть + рекорд в правом верхнем углу) -->
+  <div id="menuOverlay" class="overlay">
+    <div class="title-wrap">
+      <div class="game-title">FLAPPY COIN</div>
+      <div class="game-subtitle">Собирай монеты и бей рекорды</div>
+    </div>
+    <button id="playBtn" class="btn btn-primary">▶ Играть</button>
+  </div>
+
+  <!-- Игровой HUD: пауза слева, счёт/рекорд справа -->
+  <div id="hud" class="hud hidden">
+    <button id="pauseBtn" class="icon-btn" aria-label="Пауза">⏸</button>
+    <div id="scorePill" class="score-pill">🪙 <span id="scoreText">0/0</span></div>
+  </div>
+
+  <!-- Поздравление с новым рекордом -->
+  <div id="recordToast" class="record-toast">🎉 Поздравляем! Новый рекорд!</div>
+
+  <!-- Окно паузы: две кнопки Продолжить игру и Выход -->
+  <div id="pauseOverlay" class="overlay dimmed hidden">
+    <div class="modal-card">
+      <div class="modal-title">Пауза</div>
+      <div class="modal-stats">
+        Текущий счёт: <strong id="pauseScoreText">0/0</strong>
+      </div>
+      <div class="btn-stack">
+        <button id="resumeBtn" class="btn btn-primary">▶ Продолжить игру</button>
+        <button id="exitBtn" class="btn btn-danger">🚪 Выход</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Окно окончания раунда -->
+  <div id="gameOverOverlay" class="overlay dimmed hidden">
+    <div class="modal-card">
+      <div id="gameOverNewRecord" class="record-badge hidden">🎉 Поздравляем! Новый рекорд!</div>
+      <div class="modal-title">Игра окончена</div>
+      <div class="modal-stats">
+        Счёт: <strong id="finalScoreText">0/0</strong><br />
+        Лучший рекорд: <strong id="finalBestText">0</strong>
+      </div>
+      <div class="btn-stack">
+        <button id="restartBtn" class="btn btn-primary">🔄 Играть снова</button>
+        <button id="toMenuBtn" class="btn btn-secondary">🏠 В меню</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Инициализация Telegram Mini App
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (typeof tg.disableVerticalSwipes === "function") {
+        tg.disableVerticalSwipes();
+      }
+    }
+
+        const urlUid = new URLSearchParams(window.location.search).get("uid");
+    const tgUserId =
+      (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ||
+      urlUid ||
+      "local";
+    const STORAGE_KEY = `flappy_coin_best_${tgUserId}`;
+    const CLOUD_KEY = "flappy_coin_best";
+    const hasCloudStorage = Boolean(
+      tg &&
+      tg.CloudStorage &&
+      typeof tg.isVersionAtLeast === "function" &&
+      tg.isVersionAtLeast("6.9")
+    );
+
+
+    // Элементы интерфейса
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const menuBest = document.getElementById("menuBest");
+    const menuBestVal = document.getElementById("menuBestVal");
+    const menuOverlay = document.getElementById("menuOverlay");
+    const playBtn = document.getElementById("playBtn");
+
+    const hud = document.getElementById("hud");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const scorePill = document.getElementById("scorePill");
+    const scoreText = document.getElementById("scoreText");
+    const recordToast = document.getElementById("recordToast");
+
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const pauseScoreText = document.getElementById("pauseScoreText");
+    const resumeBtn = document.getElementById("resumeBtn");
+    const exitBtn = document.getElementById("exitBtn");
+
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const gameOverNewRecord = document.getElementById("gameOverNewRecord");
+    const finalScoreText = document.getElementById("finalScoreText");
+    const finalBestText = document.getElementById("finalBestText");
+    const restartBtn = document.getElementById("restartBtn");
+    const toMenuBtn = document.getElementById("toMenuBtn");
+
+    // Простой синтезатор звуков (без внешних файлов)
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, duration, type = "sine", volume = 0.12, endFreq = null) {
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (_) {}
+    }
+
+    function sfxFlap() { playTone(320, 0.09, "triangle", 0.1, 520); }
+    function sfxCoin() {
+      playTone(880, 0.08, "sine", 0.13);
+      setTimeout(() => playTone(1320, 0.14, "sine", 0.13), 55);
+    }
+    function sfxRecord() {
+      [523, 659, 784, 1046].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.16, "triangle", 0.14), i * 85);
+      });
+    }
+    function sfxHit() { playTone(180, 0.24, "sawtooth", 0.15, 65); }
+
+        // Рекорд (синхронизация с аккаунтом через Telegram CloudStorage + локальный кэш)
+    function loadBestScore() {
+      try {
+        const v = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
+        return Number.isFinite(v) && v >= 0 ? v : 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function saveBestScore(val) {
+      try {
+        localStorage.setItem(STORAGE_KEY, String(val));
+      } catch (_) {}
+
+      if (hasCloudStorage) {
+        try {
+          tg.CloudStorage.setItem(CLOUD_KEY, String(val), () => {});
+        } catch (_) {}
+      }
+    }
+
+    function syncCloudBestScore() {
+      if (!hasCloudStorage) return;
+      try {
+        tg.CloudStorage.getItem(CLOUD_KEY, (err, value) => {
+          if (err) return;
+          const cloudBest = parseInt(value || "0", 10);
+          if (Number.isFinite(cloudBest) && cloudBest > bestScore) {
+            bestScore = cloudBest;
+            try {
+              localStorage.setItem(STORAGE_KEY, String(bestScore));
+            } catch (_) {}
+            if (state === "menu" || runStartRecord < cloudBest) {
+              runStartRecord = cloudBest;
+              celebratedRecord = score > runStartRecord;
+            }
+            updateHUD();
+          } else if (bestScore > (Number.isFinite(cloudBest) ? cloudBest : 0)) {
+            saveBestScore(bestScore);
+          }
+        });
+      } catch (_) {}
+    }
+
+
+    function saveBestScore(val) {
+      try {
+        localStorage.setItem(STORAGE_KEY, String(val));
+      } catch (_) {}
+    }
+
+    // Размеры экрана
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let groundH = 92;
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      groundH = Math.max(76, Math.min(110, Math.round(H * 0.13)));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Состояние игры
+    let state = "menu"; // menu | playing | paused | gameover
+    let bestScore = loadBestScore();
+    let runStartRecord = bestScore; // Рекорд на начало текущей игры (знаменатель в 5/200 и 205/200)
+    let score = 0;
+    let celebratedRecord = false;
+    let toastTimer = null;
+
+    let animTime = 0;
+    let groundOffset = 0;
+    let cityOffset = 0;
+
+    // Объекты мира
+    const bird = {
+      x: 0,
+      y: 0,
+      vy: 0,
+      radius: 17,
+      rot: 0,
+      wingPhase: 0
+    };
+
+    let pipes = [];
+    let coins = [];
+    let particles = [];
+    let popups = [];
+    let clouds = [];
+
+    function initClouds() {
+      clouds = [];
+      for (let i = 0; i < 6; i++) {
+        clouds.push({
+          x: Math.random() * W,
+          y: 45 + Math.random() * (H * 0.38),
+          scale: 0.65 + Math.random() * 0.75,
+          speed: 14 + Math.random() * 18
+        });
+      }
+    }
+    initClouds();
+
+    function resetBird() {
+      bird.x = Math.min(W * 0.28, 150);
+      bird.y = (H - groundH) * 0.46;
+      bird.vy = 0;
+      bird.rot = 0;
+      bird.radius = Math.max(15, Math.min(19, H * 0.024));
+    }
+    resetBird();
+
+    function updateHUD() {
+      scoreText.textContent = `${score}/${runStartRecord}`;
+      if (score > runStartRecord) {
+        scorePill.classList.add("new-record");
+      } else {
+        scorePill.classList.remove("new-record");
+      }
+      menuBestVal.textContent = bestScore;
+    }
+    updateHUD();
+    syncCloudBestScore();
+
+
+    function showRecordToast() {
+      recordToast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        recordToast.classList.remove("show");
+      }, 2800);
+    }
+
+    function spawnBurst(x, y, colors, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 70 + Math.random() * 170;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          size: 3 + Math.random() * 4.5,
+          color: colors[i % colors.length],
+          life: 0.55 + Math.random() * 0.45,
+          maxLife: 1.0
+        });
+      }
+    }
+
+    function spawnConfetti() {
+      const colors = ["#fde047", "#4ade80", "#38bdf8", "#f472b6", "#fb923c", "#ffffff"];
+      for (let i = 0; i < 42; i++) {
+        particles.push({
+          x: W * (0.15 + Math.random() * 0.7),
+          y: H * 0.18 + Math.random() * 40,
+          vx: (Math.random() - 0.5) * 260,
+          vy: -80 - Math.random() * 180,
+          size: 4 + Math.random() * 5,
+          color: colors[i % colors.length],
+          life: 1.1 + Math.random() * 0.8,
+          maxLife: 1.9
+        });
+      }
+    }
+
+    function spawnPipePair(xPos) {
+      const playH = H - groundH;
+      const pipeW = Math.max(58, Math.min(72, W * 0.16));
+      const gapH = Math.max(152, Math.min(205, playH * 0.285));
+      const minTop = 64;
+      const maxTop = Math.max(minTop + 20, playH - gapH - 64);
+      const gapTop = minTop + Math.random() * (maxTop - minTop);
+
+      pipes.push({
+        x: xPos,
+        w: pipeW,
+        gapTop,
+        gapH
+      });
+
+      // Монетка в проходе трубы
+      const coinR = 13;
+      const coinY = gapTop + gapH * (0.3 + Math.random() * 0.4);
+      coins.push({
+        x: xPos + pipeW / 2,
+        y: coinY,
+        r: coinR,
+        collected: false,
+        phase: Math.random() * Math.PI * 2
+      });
+
+      // Дополнительная монетка между трубами
+      const spacing = Math.max(225, Math.min(285, W * 0.64));
+      const midY = Math.max(90, Math.min(playH - 90, gapTop + gapH / 2 + (Math.random() - 0.5) * 110));
+      coins.push({
+        x: xPos + pipeW / 2 + spacing * 0.5,
+        y: midY,
+        r: coinR,
+        collected: false,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function startNewGame() {
+      ensureAudio();
+      runStartRecord = bestScore; // Фиксируем рекорд на старт раунда (например, 200 -> 5/200, потом 205/200)
+      score = 0;
+      celebratedRecord = false;
+      pipes = [];
+      coins = [];
+      particles = [];
+      popups = [];
+      resetBird();
+
+      // Лёгкий стартовый подброс, чтобы игрок успел среагировать
+      const jumpImpulse = Math.max(350, Math.min(440, H * 0.54));
+      bird.vy = -jumpImpulse * 0.72;
+
+      const firstPipeX = W + 150;
+      const spacing = Math.max(225, Math.min(285, W * 0.64));
+      for (let i = 0; i < 3; i++) {
+        spawnPipePair(firstPipeX + i * spacing);
+      }
+
+      state = "playing";
+      menuOverlay.classList.add("hidden");
+      menuBest.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      recordToast.classList.remove("show");
+      hud.classList.remove("hidden");
+      updateHUD();
+    }
+
+    function commitProgress() {
+      if (score > bestScore) {
+        bestScore = score;
+        saveBestScore(bestScore);
+      }
+      menuBestVal.textContent = bestScore;
+    }
+
+    function pauseGame() {
+      if (state !== "playing") return;
+      state = "paused";
+      commitProgress();
+      pauseScoreText.textContent = `${score}/${runStartRecord}`;
+      pauseOverlay.classList.remove("hidden");
+    }
+
+    function resumeGame() {
+      if (state !== "paused") return;
+      ensureAudio();
+      pauseOverlay.classList.add("hidden");
+      state = "playing";
+      lastFrame = performance.now();
+    }
+
+    function exitToMenu() {
+      // Сохраняем прогресс очков, набранный до паузы
+      commitProgress();
+      state = "menu";
+      pipes = [];
+      coins = [];
+      particles = [];
+      popups = [];
+      resetBird();
+
+      hud.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      recordToast.classList.remove("show");
+      menuBest.classList.remove("hidden");
+      menuOverlay.classList.remove("hidden");
+      updateHUD();
+    }
+
+    function triggerGameOver() {
+      if (state !== "playing") return;
+      state = "gameover";
+      sfxHit();
+      spawnBurst(bird.x, bird.y, ["#f87171", "#fbbf24", "#ffffff"], 18);
+
+      const isNewRecord = score > runStartRecord;
+      commitProgress();
+
+      finalScoreText.textContent = `${score}/${runStartRecord}`;
+      finalBestText.textContent = bestScore;
+      if (isNewRecord) {
+        gameOverNewRecord.classList.remove("hidden");
+      } else {
+        gameOverNewRecord.classList.add("hidden");
+      }
+      gameOverOverlay.classList.remove("hidden");
+    }
+
+    function flap() {
+      if (state !== "playing") return;
+      ensureAudio();
+      const jumpImpulse = Math.max(350, Math.min(440, H * 0.54));
+      bird.vy = -jumpImpulse;
+      bird.wingPhase = 0;
+      sfxFlap();
+      spawnBurst(bird.x - bird.radius, bird.y + 4, ["rgba(255,255,255,0.85)", "#e0f2fe"], 5);
+    }
+
+    // Управление
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (state === "playing") flap();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "ArrowUp") {
+      e.preventDefault();
+        if (state === "playing") flap();
+      } else if (e.code === "Escape") {
+        if (state === "playing") pauseGame();
+        else if (state === "paused") resumeGame();
+      }
+    });
+
+    playBtn.addEventListener("click", startNewGame);
+    pauseBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+    pauseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      pauseGame();
+    });
+    resumeBtn.addEventListener("click", resumeGame);
+    exitBtn.addEventListener("click", exitToMenu);
+    restartBtn.addEventListener("click", startNewGame);
+    toMenuBtn.addEventListener("click", exitToMenu);
+
+    // Столкновение круга и прямоугольника
+    function circleRectHit(cx, cy, cr, rx, ry, rw, rh) {
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return dx * dx + dy * dy < cr * cr;
+    }
+
+    // Обновление физики
+    function update(dt) {
+      animTime += dt;
+      const playH = H - groundH;
+      const speed = Math.max(165, Math.min(230, W * 0.48));
+
+      // Облака плывут всегда, кроме паузы
+      if (state !== "paused") {
+        for (const c of clouds) {
+          c.x -= c.speed * dt;
+          if (c.x < -110) {
+            c.x = W + 90;
+            c.y = 45 + Math.random() * (playH * 0.42);
+          }
+        }
+      }
+
+      if (state === "menu") {
+        groundOffset = (groundOffset + speed * 0.45 * dt) % 48;
+        cityOffset = (cityOffset + speed * 0.12 * dt) % 240;
+        bird.x = W * 0.5;
+        bird.y = playH * 0.47 + Math.sin(animTime * 4) * 10;
+        bird.rot = Math.sin(animTime * 4) * 0.08;
+        bird.wingPhase += dt * 10;
+        return;
+      }
+
+      if (state !== "playing") {
+        // Анимация частиц даже на Game Over
+        if (state === "gameover") updateEffects(dt);
+        return;
+      }
+
+      // Фон
+      groundOffset = (groundOffset + speed * dt) % 48;
+      cityOffset = (cityOffset + speed * 0.2 * dt) % 240;
+
+      // Физика птицы
+      const gravity = Math.max(1050, Math.min(1380, H * 1.65));
+      bird.vy += gravity * dt;
+      bird.y += bird.vy * dt;
+      bird.wingPhase += dt * (bird.vy < 0 ? 18 : 9);
+
+      const targetRot = Math.max(-0.48, Math.min(1.25, bird.vy / 480));
+      bird.rot += (targetRot - bird.rot) * Math.min(1, dt * 10);
+
+      // Верхняя граница
+      if (bird.y - bird.radius < 0) {
+        bird.y = bird.radius;
+        bird.vy = 0;
+      }
+
+      // Пол
+      if (bird.y + bird.radius >= playH) {
+        bird.y = playH - bird.radius;
+        triggerGameOver();
+        return;
+      }
+
+      // Трубы
+      const spacing = Math.max(225, Math.min(285, W * 0.64));
+      for (const p of pipes) {
+        p.x -= speed * dt;
+
+        const hitR = bird.radius * 0.84;
+        const hitTop = circleRectHit(bird.x, bird.y, hitR, p.x, 0, p.w, p.gapTop);
+        const hitBottom = circleRectHit(
+          bird.x,
+          bird.y,
+          hitR,
+          p.x,
+          p.gapTop + p.gapH,
+          p.w,
+          playH - (p.gapTop + p.gapH)
+        );
+        if (hitTop || hitBottom) {
+          triggerGameOver();
+          return;
+        }
+      }
+
+      if (pipes.length > 0 && pipes[0].x + pipes[0].w < -20) {
+        pipes.shift();
+      }
+      const lastPipe = pipes[pipes.length - 1];
+      if (!lastPipe || lastPipe.x < W - spacing + 140) {
+        spawnPipePair((lastPipe ? lastPipe.x : W) + spacing);
+      }
+
+      // Монеты
+      for (const coin of coins) {
+        coin.x -= speed * dt;
+        coin.phase += dt * 5.2;
+
+        if (!coin.collected) {
+          const dx = bird.x - coin.x;
+          const dy = bird.y - coin.y;
+          const catchDist = bird.radius + coin.r + 7;
+          if (dx * dx + dy * dy <= catchDist * catchDist) {
+            coin.collected = true;
+            score += 1;
+            sfxCoin();
+            spawnBurst(coin.x, coin.y, ["#fde047", "#f59e0b", "#ffffff"], 12);
+            popups.push({ x: coin.x, y: coin.y - 10, text: "+1", life: 0.75 });
+
+            // Сохраняем новый рекорд и поздравляем при первом превышении
+            if (score > bestScore) {
+              bestScore = score;
+              saveBestScore(bestScore);
+            }
+            if (score > runStartRecord && !celebratedRecord) {
+              celebratedRecord = true;
+              sfxRecord();
+              spawnConfetti();
+              showRecordToast();
+            }
+            updateHUD();
+          }
+        }
+      }
+      coins = coins.filter((c) => !c.collected && c.x > -40);
+
+      updateEffects(dt);
+    }
+
+    function updateEffects(dt) {
+      for (const p of particles) {
+        p.vy += 420 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+      }
+      particles = particles.filter((p) => p.life > 0);
+
+      for (const pop of popups) {
+        pop.y -= 48 * dt;
+        pop.life -= dt;
+      }
+      popups = popups.filter((p) => p.life > 0);
+    }
+
+    // Отрисовка
+    function drawCloud(c) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.scale, c.scale);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.arc(22, -8, 28, 0, Math.PI * 2);
+      ctx.arc(48, 0, 22, 0, Math.PI * 2);
+      ctx.arc(24, 8, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      const playH = H - groundH;
+      const sky = ctx.createLinearGradient(0, 0, 0, playH);
+      sky.addColorStop(0, "#1d4ed8");
+      sky.addColorStop(0.52, "#38bdf8");
+      sky.addColorStop(1, "#bae6fd");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, playH);
+
+      // Солнце
+      ctx.save();
+      const sunGrad = ctx.createRadialGradient(W * 0.82, playH * 0.18, 12, W * 0.82, playH * 0.18, 88);
+      sunGrad.addColorStop(0, "rgba(254, 249, 195, 0.95)");
+      sunGrad.addColorStop(0.45, "rgba(253, 224, 71, 0.35)");
+      sunGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(W * 0.82, playH * 0.18, 88, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Облака
+      for (const c of clouds) drawCloud(c);
+
+      // Силуэт дальних холмов и города
+      ctx.fillStyle = "rgba(56, 189, 248, 0.38)";
+      for (let x = -cityOffset; x < W + 240; x += 240) {
+        ctx.beginPath();
+        ctx.arc(x + 70, playH, 95, Math.PI, 0);
+        ctx.arc(x + 185, playH, 75, Math.PI, 0);
+        ctx.fill();
+      }
+      ctx.fillStyle = "rgba(14, 116, 144, 0.25)";
+      const heights = [48, 72, 40, 86, 56, 66];
+      for (let x = -cityOffset; x < W + 240; x += 240) {
+        heights.forEach((bh, idx) => {
+          ctx.fillRect(x + idx * 40 + 4, playH - bh, 30, bh);
+        });
+      }
+    }
+
+    function drawPipe(p) {
+      const playH = H - groundH;
+      const capH = 26;
+      const capExtra = 5;
+
+      const grad = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
+      grad.addColorStop(0, "#15803d");
+      grad.addColorStop(0.28, "#4ade80");
+      grad.addColorStop(0.65, "#22c55e");
+      grad.addColorStop(1, "#14532d");
+
+      ctx.strokeStyle = "#052e16";
+      ctx.lineWidth = 2.5;
+
+      // Верхняя труба
+      ctx.fillStyle = grad;
+      ctx.fillRect(p.x, 0, p.w, Math.max(0, p.gapTop - capH));
+      ctx.strokeRect(p.x, -2, p.w, Math.max(0, p.gapTop - capH + 2));
+
+      ctx.fillRect(p.x - capExtra, p.gapTop - capH, p.w + capExtra * 2, capH);
+      ctx.strokeRect(p.x - capExtra, p.gapTop - capH, p.w + capExtra * 2, capH);
+
+      // Нижняя труба
+      const bottomY = p.gapTop + p.gapH;
+      ctx.fillRect(p.x - capExtra, bottomY, p.w + capExtra * 2, capH);
+      ctx.strokeRect(p.x - capExtra, bottomY, p.w + capExtra * 2, capH);
+
+      ctx.fillRect(p.x, bottomY + capH, p.w, Math.max(0, playH - (bottomY + capH)));
+      ctx.strokeRect(p.x, bottomY + capH, p.w, Math.max(0, playH - (bottomY + capH) + 2));
+    }
+
+    function drawCoin(coin) {
+      const scaleX = Math.max(0.24, Math.abs(Math.cos(coin.phase)));
+      const bobY = Math.sin(coin.phase * 0.9) * 3.5;
+
+      ctx.save();
+      ctx.translate(coin.x, coin.y + bobY);
+
+      // Свечение
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, coin.r * 1.9);
+      glow.addColorStop(0, "rgba(254, 240, 138, 0.65)");
+      glow.addColorStop(1, "rgba(250, 204, 21, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, coin.r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Монета
+      ctx.scale(scaleX, 1);
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, coin.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Внутренний блик
+      ctx.strokeStyle = "#fef9c3";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, coin.r * 0.62, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(-2, -coin.r * 0.38, 4, coin.r * 0.76);
+      ctx.restore();
+    }
+
+    function drawGround() {
+      const y = H - groundH;
+
+      // Земля
+      ctx.fillStyle = "#d97706";
+      ctx.fillRect(0, y, W, groundH);
+
+      const dirt = ctx.createLinearGradient(0, y + 20, 0, H);
+      dirt.addColorStop(0, "#b45309");
+      dirt.addColorStop(1, "#78350f");
+      ctx.fillStyle = dirt;
+      ctx.fillRect(0, y + 20, W, groundH - 20);
+
+      // Травяная полоса
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(0, y, W, 20);
+
+      ctx.fillStyle = "#4ade80";
+      for (let x = -groundOffset; x < W + 48; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 24, y);
+        ctx.lineTo(x + 12, y + 20);
+        ctx.lineTo(x - 12, y + 20);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#052e16";
+      ctx.fillRect(0, y, W, 3);
+      ctx.fillRect(0, y + 20, W, 2);
+    }
+
+    function drawBird() {
+      ctx.save();
+      ctx.translate(bird.x, bird.y);
+      ctx.rotate(bird.rot);
+
+      const r = bird.radius;
+
+      // Тело
+      const bodyGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 3, 0, 0, r * 1.15);
+      bodyGrad.addColorStop(0, "#fef08a");
+      bodyGrad.addColorStop(0.55, "#facc15");
+      bodyGrad.addColorStop(1, "#ea580c");
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = "#431407";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.12, r * 0.94, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Животик
+      ctx.fillStyle = "#fef9c3";
+      ctx.beginPath();
+      ctx.ellipse(r * 0.15, r * 0.36, r * 0.62, r * 0.36, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Крыло
+      const wingY = Math.sin(bird.wingPhase) * 5;
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.28, r * 0.08 + wingY * 0.4, r * 0.56, r * 0.34, -0.25 + wingY * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Глаз
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(r * 0.42, -r * 0.24, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(r * 0.52, -r * 0.24, r * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(r * 0.57, -r * 0.3, r * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Клюв
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.moveTo(r * 0.82, -r * 0.08);
+      ctx.lineTo(r * 1.48, r * 0.12);
+      ctx.lineTo(r * 0.82, r * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawEffects() {
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const pop of popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.life / 0.75);
+        ctx.font = "900 20px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "#451a03";
+        ctx.lineWidth = 4;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = "#fef08a";
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+    }
+
+    function render() {
+      drawBackground();
+      for (const p of pipes) drawPipe(p);
+      for (const c of coins) drawCoin(c);
+      drawGround();
+      drawBird();
+      drawEffects();
+    }
+
+    // Главный цикл
+    let lastFrame = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastFrame) / 1000, 0.05);
+      lastFrame = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
