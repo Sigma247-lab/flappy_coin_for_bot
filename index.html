@@ -1174,5 +1174,566 @@
     }
     requestAnimationFrame(loop);
   </script>
+  <!-- === ДОПИСКА: МАГАЗИН СКИНОВ ЗА РЕКОРД === -->
+<style>
+  .title-wrap {
+    margin-bottom: 100px;
+  }
+
+  .btn-shop {
+    margin-top: 12px;
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #92400e, 0 10px 22px rgba(217, 119, 6, 0.35);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+  }
+
+  .shop-overlay {
+    z-index: 18;
+  }
+
+  .shop-card {
+    width: 100%;
+    max-width: 370px;
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    background: rgba(15, 23, 42, 0.94);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 24px;
+    padding: 18px 16px;
+    color: #fff;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.5);
+  }
+
+  .shop-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .shop-title {
+    font-size: 22px;
+    font-weight: 900;
+  }
+
+  .shop-balance {
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: rgba(251, 191, 36, 0.16);
+    border: 1.5px solid rgba(251, 191, 36, 0.65);
+    color: #fef08a;
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .shop-note {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-bottom: 12px;
+    line-height: 1.35;
+  }
+
+  .skins-list {
+    flex: 1;
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding-right: 4px;
+    margin-bottom: 14px;
+  }
+
+  .skin-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .skin-item.equipped {
+    border-color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+  }
+
+  .skin-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .skin-swatch {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    position: relative;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+
+  .skin-swatch::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fff;
+    top: 7px;
+    right: 7px;
+    box-shadow: inset -2px 0 0 2px #0f172a;
+  }
+
+  .skin-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .skin-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .skin-sub {
+    font-size: 12px;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+
+  .skin-action {
+    border: none;
+    border-radius: 11px;
+    padding: 8px 13px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: transform 0.1s ease;
+  }
+
+  .skin-action:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  .skin-action.active-badge {
+    background: rgba(74, 222, 128, 0.22);
+    color: #86efac;
+    border: 1.5px solid rgba(74, 222, 128, 0.55);
+    cursor: default;
+  }
+
+  .skin-action.select-btn {
+    background: #3b82f6;
+    color: #fff;
+  }
+
+  .skin-action.buy-btn {
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+
+  .skin-action.locked-btn {
+    background: rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    cursor: not-allowed;
+  }
+
+  .shop-toast {
+    position: fixed;
+    top: calc(max(14px, env(safe-area-inset-top)) + 62px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px) scale(0.9);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 30;
+    padding: 11px 20px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #22c55e, #4ade80);
+    color: #052e16;
+    font-size: 15px;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 10px 28px rgba(34, 197, 94, 0.45);
+    transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .shop-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+</style>
+
+<div id="skinsOverlay" class="overlay dimmed shop-overlay hidden">
+  <div class="shop-card">
+    <div class="shop-header">
+      <div class="shop-title">🎨 Скины птицы</div>
+      <div class="shop-balance">🏆 <span id="shopBalanceVal">0</span></div>
+    </div>
+    <div class="shop-note">
+      Покупка скина списывает его стоимость с твоего рекорда.
+    </div>
+    <div id="skinsList" class="skins-list"></div>
+    <button id="closeSkinsBtn" class="btn btn-secondary">⬅️ Назад</button>
+  </div>
+</div>
+
+<div id="shopToast" class="shop-toast"></div>
+
+<script>
+  (function () {
+    const SKINS_CATALOG = [
+      { id: "yellow", name: "Жёлтый",     price: 0,    grad0: "#fef08a", grad1: "#facc15", grad2: "#ea580c", belly: "#fef9c3", wing: "#fde047", stroke: "#431407", beak: "#f97316" },
+      { id: "red",    name: "Красный",    price: 100,  grad0: "#fca5a5", grad1: "#ef4444", grad2: "#991b1b", belly: "#fee2e2", wing: "#f87171", stroke: "#450a0a", beak: "#fbbf24" },
+      { id: "gray",   name: "Серый",      price: 200,  grad0: "#e2e8f0", grad1: "#94a3b8", grad2: "#475569", belly: "#f8fafc", wing: "#cbd5e1", stroke: "#1e293b", beak: "#f59e0b" },
+      { id: "purple", name: "Фиолетовый", price: 300,  grad0: "#d8b4fe", grad1: "#a855f7", grad2: "#581c87", belly: "#f3e8ff", wing: "#c084fc", stroke: "#2e1065", beak: "#facc15" },
+      { id: "blue",   name: "Синий",      price: 400,  grad0: "#93c5fd", grad1: "#2563eb", grad2: "#1e3a8a", belly: "#dbeafe", wing: "#60a5fa", stroke: "#172554", beak: "#fb923c" },
+      { id: "pink",   name: "Розовый",    price: 500,  grad0: "#fbcfe8", grad1: "#ec4899", grad2: "#9d174d", belly: "#fdf2f8", wing: "#f472b6", stroke: "#500724", beak: "#fde047" },
+      { id: "orange", name: "Оранжевый",  price: 600,  grad0: "#fed7aa", grad1: "#f97316", grad2: "#9a3412", belly: "#ffedd5", wing: "#fb923c", stroke: "#431407", beak: "#ef4444" },
+      { id: "black",  name: "Чёрный",     price: 700,  grad0: "#64748b", grad1: "#1e293b", grad2: "#020617", belly: "#334155", wing: "#475569", stroke: "#000000", beak: "#f59e0b" },
+      { id: "white",  name: "Белый",      price: 800,  grad0: "#ffffff", grad1: "#f1f5f9", grad2: "#cbd5e1", belly: "#ffffff", wing: "#e2e8f0", stroke: "#334155", beak: "#fb923c" },
+      { id: "green",  name: "Зелёный",    price: 900,  grad0: "#bbf7d0", grad1: "#22c55e", grad2: "#14532d", belly: "#dcfce7", wing: "#4ade80", stroke: "#052e16", beak: "#facc15" },
+      { id: "cyan",   name: "Голубой",    price: 1000, grad0: "#cffafe", grad1: "#38bdf8", grad2: "#0284c7", belly: "#ecfeff", wing: "#7dd3fc", stroke: "#0c4a6e", beak: "#fbbf24" }
+    ];
+
+    const SKIN_BY_ID = Object.fromEntries(SKINS_CATALOG.map((s) => [s.id, s]));
+    const PROFILE_LOCAL_KEY = `flappy_coin_profile_${tgUserId}`;
+    const PROFILE_CLOUD_KEY = "flappy_coin_profile";
+    const LEGACY_CLOUD_KEY = typeof CLOUD_KEY !== "undefined" ? CLOUD_KEY : "flappy_coin_best";
+    const CLOUD_READY =
+      typeof hasCloudStorage !== "undefined"
+        ? hasCloudStorage
+        : Boolean(tg && tg.CloudStorage && typeof tg.isVersionAtLeast === "function" && tg.isVersionAtLeast("6.9"));
+
+    // Добавляем кнопку «Скины» в главное меню под кнопкой «Играть»
+    const skinsBtn = document.createElement("button");
+    skinsBtn.id = "skinsBtn";
+    skinsBtn.className = "btn btn-shop";
+    skinsBtn.textContent = "🎨 Скины";
+    playBtn.insertAdjacentElement("afterend", skinsBtn);
+
+    const skinsOverlay = document.getElementById("skinsOverlay");
+    const shopBalanceVal = document.getElementById("shopBalanceVal");
+    const skinsList = document.getElementById("skinsList");
+    const closeSkinsBtn = document.getElementById("closeSkinsBtn");
+    const shopToast = document.getElementById("shopToast");
+    let shopToastTimer = null;
+    let cloudProfileSynced = !CLOUD_READY;
+
+    function normalizeSkinProfile(raw) {
+      const safeBest = Number.isFinite(Number(raw && raw.bestScore))
+        ? Math.max(0, Math.floor(Number(raw.bestScore)))
+        : 0;
+      const ownedSet = new Set(["yellow"]);
+      if (raw && Array.isArray(raw.ownedSkins)) {
+        for (const id of raw.ownedSkins) {
+          if (SKIN_BY_ID[id]) ownedSet.add(id);
+        }
+      }
+      const ownedSkins = Array.from(ownedSet);
+      const selectedSkin =
+        raw && typeof raw.selectedSkin === "string" && ownedSet.has(raw.selectedSkin)
+          ? raw.selectedSkin
+          : "yellow";
+      const updatedAt = Number.isFinite(Number(raw && raw.updatedAt))
+        ? Math.max(0, Math.floor(Number(raw.updatedAt)))
+        : 0;
+      return { bestScore: safeBest, ownedSkins, selectedSkin, updatedAt };
+    }
+
+    function loadLocalSkinProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_LOCAL_KEY);
+        if (raw) return normalizeSkinProfile(JSON.parse(raw));
+      } catch (_) {}
+      return normalizeSkinProfile({ bestScore: bestScore, updatedAt: 0 });
+    }
+
+    let skinProfile = loadLocalSkinProfile();
+    if (skinProfile.updatedAt > 0) {
+      bestScore = skinProfile.bestScore;
+      runStartRecord = bestScore;
+    } else if (bestScore > skinProfile.bestScore) {
+      skinProfile.bestScore = bestScore;
+    }
+
+    function writeProfileLocal() {
+      try {
+        localStorage.setItem(PROFILE_LOCAL_KEY, JSON.stringify(skinProfile));
+        localStorage.setItem(STORAGE_KEY, String(skinProfile.bestScore));
+      } catch (_) {}
+    }
+
+    function saveSkinProfile(touchTime = true) {
+      if (touchTime) skinProfile.updatedAt = Date.now();
+      writeProfileLocal();
+
+      if (CLOUD_READY) {
+        try {
+          tg.CloudStorage.setItem(PROFILE_CLOUD_KEY, JSON.stringify(skinProfile), () => {});
+          tg.CloudStorage.setItem(LEGACY_CLOUD_KEY, String(skinProfile.bestScore), () => {});
+        } catch (_) {}
+      }
+    }
+
+    function showShopToast(text) {
+      shopToast.textContent = text;
+      shopToast.classList.add("show");
+      clearTimeout(shopToastTimer);
+      shopToastTimer = setTimeout(() => shopToast.classList.remove("show"), 2400);
+    }
+
+    function playBuySfx() {
+      [587, 784, 1175].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.14, "sine", 0.14), i * 70);
+      });
+    }
+
+    // Перехватываем сохранение рекорда, чтобы синхронизировать его вместе со скинами
+    saveBestScore = function (val) {
+      if (state === "menu" && !cloudProfileSynced) return;
+      skinProfile.bestScore = Math.max(0, Math.floor(val));
+      saveSkinProfile(true);
+      shopBalanceVal.textContent = skinProfile.bestScore;
+    };
+
+    // Синхронизация скинов и рекорда с аккаунтом Telegram
+    function syncSkinProfileFromCloud() {
+      if (!CLOUD_READY) return;
+      try {
+        tg.CloudStorage.getItem(PROFILE_CLOUD_KEY, (err, value) => {
+          cloudProfileSynced = true;
+          if (!err && value) {
+            try {
+              const cloudProf = normalizeSkinProfile(JSON.parse(value));
+              if (cloudProf.updatedAt > skinProfile.updatedAt) {
+                skinProfile = cloudProf;
+                bestScore = skinProfile.bestScore;
+                if (state === "menu") {
+                  runStartRecord = bestScore;
+                } else if (state === "playing" && score > bestScore) {
+                  bestScore = score;
+                  skinProfile.bestScore = score;
+                  saveSkinProfile(true);
+                }
+                writeProfileLocal();
+                updateHUD();
+                renderSkinsList();
+                return;
+              } else if (skinProfile.updatedAt > cloudProf.updatedAt) {
+                saveSkinProfile(false);
+                return;
+              }
+            } catch (_) {}
+          }
+
+          // Подхват старого рекорда, если до этого играли без скинов
+          tg.CloudStorage.getItem(LEGACY_CLOUD_KEY, (legacyErr, legacyVal) => {
+            const legacyNum = !legacyErr ? parseInt(legacyVal || "0", 10) : 0;
+            const mergedBest = Math.max(
+              skinProfile.bestScore,
+              bestScore,
+              Number.isFinite(legacyNum) ? legacyNum : 0
+            );
+            if (skinProfile.updatedAt === 0 && mergedBest > 0) {
+              skinProfile.bestScore = mergedBest;
+              bestScore = mergedBest;
+              if (state === "menu") runStartRecord = bestScore;
+              saveSkinProfile(true);
+              updateHUD();
+              renderSkinsList();
+            } else if (skinProfile.ownedSkins.length > 1 || skinProfile.bestScore > 0) {
+              saveSkinProfile(skinProfile.updatedAt === 0);
+            }
+          });
+        });
+      } catch (_) {
+        cloudProfileSynced = true;
+      }
+    }
+
+    function renderSkinsList() {
+      shopBalanceVal.textContent = bestScore;
+      skinsList.innerHTML = "";
+
+      for (const skin of SKINS_CATALOG) {
+        const isOwned = skinProfile.ownedSkins.includes(skin.id);
+        const isSelected = skinProfile.selectedSkin === skin.id;
+        const canBuy = !isOwned && bestScore >= skin.price;
+
+        const row = document.createElement("div");
+        row.className = "skin-item" + (isSelected ? " equipped" : "");
+
+        const left = document.createElement("div");
+        left.className = "skin-left";
+
+        const swatch = document.createElement("div");
+        swatch.className = "skin-swatch";
+        swatch.style.background = `radial-gradient(circle at 30% 30%, ${skin.grad0}, ${skin.grad1} 58%, ${skin.grad2})`;
+        swatch.style.border = `2.5px solid ${skin.stroke}`;
+
+        const meta = document.createElement("div");
+        meta.className = "skin-meta";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "skin-name";
+        nameEl.textContent = skin.name;
+
+        const subEl = document.createElement("div");
+        subEl.className = "skin-sub";
+        if (skin.price === 0) subEl.textContent = "По умолчанию";
+        else if (isOwned) subEl.textContent = "Куплен";
+        else subEl.textContent = `Цена: ${skin.price} 🏆`;
+
+        meta.appendChild(nameEl);
+        meta.appendChild(subEl);
+        left.appendChild(swatch);
+        left.appendChild(meta);
+
+        const btn = document.createElement("button");
+        btn.className = "skin-action";
+
+        if (isSelected) {
+          btn.classList.add("active-badge");
+          btn.textContent = "✅ Выбран";
+          btn.disabled = true;
+        } else if (isOwned) {
+          btn.classList.add("select-btn");
+          btn.textContent = "Выбрать";
+          btn.addEventListener("click", () => {
+            ensureAudio();
+            skinProfile.selectedSkin = skin.id;
+            saveSkinProfile(true);
+            sfxCoin();
+            renderSkinsList();
+          });
+        } else if (canBuy) {
+          btn.classList.add("buy-btn");
+          btn.textContent = `Купить (${skin.price})`;
+          btn.addEventListener("click", () => {
+            ensureAudio();
+            bestScore = Math.max(0, bestScore - skin.price);
+            runStartRecord = bestScore;
+            skinProfile.bestScore = bestScore;
+            skinProfile.ownedSkins.push(skin.id);
+            skinProfile.selectedSkin = skin.id;
+            saveSkinProfile(true);
+            playBuySfx();
+            updateHUD();
+            renderSkinsList();
+            showShopToast(`🎨 Скин «${skin.name}» куплен! Рекорд: ${bestScore}`);
+          });
+        } else {
+          btn.classList.add("locked-btn");
+          btn.textContent = `🔒 ${skin.price}`;
+          btn.disabled = true;
+        }
+
+        row.appendChild(left);
+        row.appendChild(btn);
+        skinsList.appendChild(row);
+      }
+    }
+
+    // Переопределяем отрисовку птицы под выбранный скин
+    drawBird = function () {
+      const skin = SKIN_BY_ID[skinProfile.selectedSkin] || SKINS_CATALOG[0];
+      ctx.save();
+      ctx.translate(bird.x, bird.y);
+      ctx.rotate(bird.rot);
+
+      const r = bird.radius;
+
+      const bodyGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 3, 0, 0, r * 1.15);
+      bodyGrad.addColorStop(0, skin.grad0);
+      bodyGrad.addColorStop(0.55, skin.grad1);
+      bodyGrad.addColorStop(1, skin.grad2);
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = skin.stroke;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.12, r * 0.94, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = skin.belly;
+      ctx.beginPath();
+      ctx.ellipse(r * 0.15, r * 0.36, r * 0.62, r * 0.36, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      const wingY = Math.sin(bird.wingPhase) * 5;
+      ctx.fillStyle = skin.wing;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.28, r * 0.08 + wingY * 0.4, r * 0.56, r * 0.34, -0.25 + wingY * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(r * 0.42, -r * 0.24, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(r * 0.52, -r * 0.24, r * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(r * 0.57, -r * 0.3, r * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = skin.beak;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.82, -r * 0.08);
+      ctx.lineTo(r * 1.48, r * 0.12);
+      ctx.lineTo(r * 0.82, r * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    };
+
+    skinsBtn.addEventListener("click", () => {
+      if (state !== "menu") return;
+      ensureAudio();
+      renderSkinsList();
+      skinsOverlay.classList.remove("hidden");
+    });
+
+    closeSkinsBtn.addEventListener("click", () => {
+      skinsOverlay.classList.add("hidden");
+    });
+
+    playBtn.addEventListener("click", () => {
+      skinsOverlay.classList.add("hidden");
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Escape" && !skinsOverlay.classList.contains("hidden")) {
+        skinsOverlay.classList.add("hidden");
+      }
+    });
+
+    updateHUD();
+    renderSkinsList();
+    syncSkinProfileFromCloud();
+  })();
+</script>
 </body>
 </html>
