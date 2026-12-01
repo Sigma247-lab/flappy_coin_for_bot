@@ -2304,5 +2304,893 @@
     }
   })();
 </script>
+<!-- === ДОПИСКА: НИКНЕЙМ (СМЕНА ЗА 20 🏆) И ТАБЛИЦА ЛИДЕРОВ === -->
+<style>
+  .title-wrap {
+    margin-bottom: 56px;
+  }
+
+  .btn-lb {
+    margin-top: 12px;
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #075985, 0 10px 22px rgba(2, 132, 199, 0.35);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+  }
+
+  .menu-nick-pill {
+    position: fixed;
+    top: max(16px, env(safe-area-inset-top));
+    left: 16px;
+    z-index: 15;
+    max-width: 54vw;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.62);
+    border: 2px solid rgba(56, 189, 248, 0.65);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #e0f2fe;
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transition: transform 0.1s ease;
+  }
+
+  .menu-nick-pill:active {
+    transform: scale(0.95);
+  }
+
+  .nick-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.84);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+
+  .nick-card {
+    width: 100%;
+    max-width: 340px;
+    background: rgba(15, 23, 42, 0.96);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    border-radius: 24px;
+    padding: 24px 20px;
+    text-align: center;
+    color: #fff;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  .nick-warn-box {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1.5px solid rgba(251, 191, 36, 0.65);
+    color: #fde047;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .nick-input {
+    width: 100%;
+    padding: 13px 15px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    background: rgba(30, 41, 59, 0.92);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+    text-align: center;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+  }
+
+  .nick-input:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+  }
+
+  .nick-error {
+    min-height: 20px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f87171;
+  }
+
+  .lb-overlay {
+    z-index: 19;
+  }
+
+  .lb-card {
+    width: 100%;
+    max-width: 380px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    background: rgba(15, 23, 42, 0.95);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 24px;
+    padding: 18px 16px;
+    color: #fff;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.52);
+  }
+
+  .lb-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .lb-title {
+    font-size: 21px;
+    font-weight: 900;
+  }
+
+  .lb-refresh-btn {
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .lb-refresh-btn:active {
+    transform: scale(0.93);
+  }
+
+  .lb-sub {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 10px;
+    line-height: 1.35;
+  }
+
+  .lb-list {
+    flex: 1;
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+    margin-bottom: 12px;
+  }
+
+  .lb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .lb-row.is-me {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.75);
+  }
+
+  .lb-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .lb-rank {
+    min-width: 28px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 900;
+    color: #cbd5e1;
+    flex-shrink: 0;
+  }
+
+  .lb-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lb-me-tag {
+    font-size: 11px;
+    font-weight: 800;
+    color: #7dd3fc;
+    margin-left: 5px;
+  }
+
+  .lb-score {
+    font-size: 16px;
+    font-weight: 900;
+    color: #fde047;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .lb-score-cur {
+    color: #cbd5e1;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .lb-hint {
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: center;
+    margin-bottom: 10px;
+    line-height: 1.35;
+  }
+
+  .lb-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .lb-footer .btn {
+    max-width: 100%;
+    padding: 12px 18px;
+    font-size: 16px;
+  }
+</style>
+
+<!-- Текущий ник в левом верхнем углу главного меню (нажатие — смена за 20 🏆) -->
+<button id="menuNickPill" class="menu-nick-pill hidden" type="button">
+  👤 <span id="menuNickText">Ник</span> ✏️
+</button>
+
+<!-- Окно ввода / смены ника -->
+<div id="nickOverlay" class="nick-overlay hidden">
+  <form id="nickForm" class="nick-card" autocomplete="off">
+    <div class="gauth-icon">👤</div>
+    <div id="nickTitle" class="gauth-title">Придумай ник</div>
+    <div id="nickDesc" class="gauth-text">
+      Этот ник будет отображаться в таблице лидеров.
+    </div>
+    <div id="nickWarn" class="nick-warn-box">
+      ⚠️ Внимание: повторная смена ника будет стоить 20 рекордных монет!
+    </div>
+    <input
+      id="nickInput"
+      class="nick-input"
+      type="text"
+      maxlength="18"
+      placeholder="От 2 до 18 символов"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <div id="nickError" class="nick-error"></div>
+    <div class="btn-stack">
+      <button id="nickSubmitBtn" class="btn btn-primary" type="submit">✅ Сохранить ник</button>
+      <button id="nickCancelBtn" class="btn btn-secondary hidden" type="button">❌ Отмена</button>
+    </div>
+  </form>
+</div>
+
+<!-- Окно таблицы лидеров -->
+<div id="lbOverlay" class="overlay dimmed lb-overlay hidden">
+  <div class="lb-card">
+    <div class="lb-header">
+      <div class="lb-title">🏆 Таблица лидеров</div>
+      <button id="lbRefreshBtn" class="lb-refresh-btn" type="button" title="Обновить">🔄</button>
+    </div>
+    <div class="lb-sub">
+      Формат: <strong>Всего (со скинами) / Текущий рекорд</strong>
+    </div>
+    <div id="lbList" class="lb-list"></div>
+    <div id="lbHint" class="lb-hint hidden"></div>
+    <div class="lb-footer">
+      <button id="lbRenameBtn" class="btn btn-shop" type="button">✏️ Сменить ник (20 🏆)</button>
+      <button id="lbCloseBtn" class="btn btn-secondary" type="button">⬅️ Назад</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // Вставь сюда ссылку на бесплатную Firebase Realtime Database для общей таблицы всех игроков
+    // Пример: "https://flappy-coin-12345-default-rtdb.europe-west1.firebasedatabase.app"
+    const LEADERBOARD_DB_URL = "https://flappy-coin-for-bot-default-rtdb.europe-west1.firebasedatabase.app/";
+
+    const RENAME_COST = 20;
+    const SKIN_PRICES = {
+      yellow: 0,
+      red: 100,
+      gray: 200,
+      purple: 300,
+      blue: 400,
+      pink: 500,
+      orange: 600,
+      black: 700,
+      white: 800,
+      green: 900,
+      cyan: 1000
+    };
+
+    const _tg = typeof tg !== "undefined" ? tg : (window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null);
+    const _uid = String(typeof tgUserId !== "undefined" ? tgUserId : "local");
+    const _hasCloud =
+      typeof hasCloudStorage !== "undefined"
+        ? hasCloudStorage
+        : Boolean(_tg && _tg.CloudStorage && typeof _tg.isVersionAtLeast === "function" && _tg.isVersionAtLeast("6.9"));
+
+    const PROFILE_LOCAL_KEY = `flappy_coin_profile_${_uid}`;
+    const PROFILE_CLOUD_KEY = "flappy_coin_profile";
+    const NICK_LOCAL_KEY = `flappy_coin_nick_${_uid}`;
+    const NICK_CLOUD_KEY = "flappy_coin_nick";
+    const LB_CACHE_KEY = "flappy_coin_lb_cache_v1";
+
+    // Кнопка «🏆 Лидеры» в главном меню (вместе с «Играть» и «Скины»)
+    const lbBtn = document.createElement("button");
+    lbBtn.id = "lbBtn";
+    lbBtn.className = "btn btn-lb";
+    lbBtn.textContent = "🏆 Лидеры";
+    const skinsBtnEl = document.getElementById("skinsBtn");
+    if (skinsBtnEl) {
+      skinsBtnEl.insertAdjacentElement("afterend", lbBtn);
+    } else if (typeof playBtn !== "undefined" && playBtn) {
+      playBtn.insertAdjacentElement("afterend", lbBtn);
+    }
+
+    const menuNickPill = document.getElementById("menuNickPill");
+    const menuNickText = document.getElementById("menuNickText");
+
+    const nickOverlay = document.getElementById("nickOverlay");
+    const nickForm = document.getElementById("nickForm");
+    const nickTitle = document.getElementById("nickTitle");
+    const nickDesc = document.getElementById("nickDesc");
+    const nickWarn = document.getElementById("nickWarn");
+    const nickInput = document.getElementById("nickInput");
+    const nickError = document.getElementById("nickError");
+    const nickSubmitBtn = document.getElementById("nickSubmitBtn");
+    const nickCancelBtn = document.getElementById("nickCancelBtn");
+
+    const lbOverlay = document.getElementById("lbOverlay");
+    const lbList = document.getElementById("lbList");
+    const lbHint = document.getElementById("lbHint");
+    const lbRefreshBtn = document.getElementById("lbRefreshBtn");
+    const lbRenameBtn = document.getElementById("lbRenameBtn");
+    const lbCloseBtn = document.getElementById("lbCloseBtn");
+
+    function normalizeNickData(raw) {
+      if (!raw) return { nick: "", nickSpent: 0, updatedAt: 0 };
+      try {
+        const obj = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const nick = typeof obj.nick === "string" ? obj.nick.trim().slice(0, 18) : "";
+        const nickSpent = Number.isFinite(Number(obj.nickSpent))
+          ? Math.max(0, Math.floor(Number(obj.nickSpent)))
+          : 0;
+        const updatedAt = Number.isFinite(Number(obj.updatedAt))
+          ? Math.max(0, Math.floor(Number(obj.updatedAt)))
+          : 0;
+        return { nick, nickSpent, updatedAt };
+      } catch (_) {
+        return { nick: "", nickSpent: 0, updatedAt: 0 };
+      }
+    }
+
+    function loadLocalNickData() {
+      try {
+        return normalizeNickData(localStorage.getItem(NICK_LOCAL_KEY));
+      } catch (_) {
+        return { nick: "", nickSpent: 0, updatedAt: 0 };
+      }
+    }
+
+    let nickData = loadLocalNickData();
+    let nickCloudReady = !_hasCloud;
+    let nickModalMode = "first"; // first | rename
+    let cloudOwnedSkins = null;
+    let lastPushedSignature = "";
+    let pushTimer = null;
+
+    function saveNickData(touchTime = true) {
+      if (touchTime) nickData.updatedAt = Date.now();
+      const serialized = JSON.stringify(nickData);
+      try {
+        localStorage.setItem(NICK_LOCAL_KEY, serialized);
+      } catch (_) {}
+      if (_hasCloud) {
+        try {
+          _tg.CloudStorage.setItem(NICK_CLOUD_KEY, serialized, () => {});
+        } catch (_) {}
+      }
+      refreshNickBadge();
+    }
+
+    function getOwnedSkinsList() {
+      try {
+        const raw = localStorage.getItem(PROFILE_LOCAL_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.ownedSkins)) {
+            return parsed.ownedSkins;
+          }
+        }
+      } catch (_) {}
+      if (Array.isArray(cloudOwnedSkins)) return cloudOwnedSkins;
+      return ["yellow"];
+    }
+
+    function computeMyLeaderboardEntry() {
+      const currentBest = Math.max(0, Math.floor(typeof bestScore === "number" ? bestScore : 0));
+      const owned = new Set(getOwnedSkinsList());
+      let skinsSpent = 0;
+      for (const skinId of owned) {
+        if (Object.prototype.hasOwnProperty.call(SKIN_PRICES, skinId)) {
+          skinsSpent += SKIN_PRICES[skinId];
+        }
+      }
+      const totalRecord = currentBest + skinsSpent + (nickData.nickSpent || 0);
+      return {
+        uid: _uid,
+        nick: nickData.nick || "Игрок",
+        total: totalRecord,
+        current: currentBest,
+        skinsSpent: skinsSpent,
+        updatedAt: Date.now()
+      };
+    }
+
+    function refreshNickBadge() {
+      if (nickData.nick) {
+        menuNickText.textContent = nickData.nick;
+      }
+      const inMenu =
+        typeof menuOverlay !== "undefined" &&
+        menuOverlay &&
+        !menuOverlay.classList.contains("hidden");
+      if (inMenu && nickData.nick) {
+        menuNickPill.classList.remove("hidden");
+      } else {
+        menuNickPill.classList.add("hidden");
+      }
+    }
+
+    function isPasswordGateClosed() {
+      const g1 = document.getElementById("gauthOverlay");
+      const g2 = document.getElementById("gauthResetOverlay");
+      const g1Hidden = !g1 || g1.classList.contains("hidden");
+      const g2Hidden = !g2 || g2.classList.contains("hidden");
+      return g1Hidden && g2Hidden;
+    }
+
+    function openNickModal(mode) {
+      nickModalMode = mode;
+      nickError.textContent = "";
+
+      if (mode === "first") {
+        nickTitle.textContent = "Придумай ник";
+        nickDesc.textContent = "Этот ник будет отображаться в таблице лидеров.";
+        nickWarn.textContent =
+          "⚠️ Внимание: повторная смена ника обойдётся в 20 рекордных монет!";
+        nickInput.value = "";
+        nickSubmitBtn.textContent = "✅ Сохранить ник";
+        nickSubmitBtn.disabled = false;
+        nickCancelBtn.classList.add("hidden");
+      } else {
+        const curBest = Math.max(0, Math.floor(typeof bestScore === "number" ? bestScore : 0));
+        nickTitle.textContent = "Сменить ник";
+        nickDesc.textContent = `Текущий ник: ${nickData.nick || "—"} | Рекорд: ${curBest} 🏆`;
+        nickWarn.textContent =
+          `⚠️ За повторную смену ника спишется ${RENAME_COST} рекордных монет.`;
+        nickInput.value = nickData.nick || "";
+        nickSubmitBtn.textContent = `✏️ Сменить за ${RENAME_COST} 🏆`;
+        nickCancelBtn.classList.remove("hidden");
+
+        if (curBest < RENAME_COST) {
+          nickError.textContent = `❌ Недостаточно рекордных монет (нужно ${RENAME_COST} 🏆, сейчас ${curBest} 🏆).`;
+          nickSubmitBtn.disabled = true;
+        } else {
+          nickSubmitBtn.disabled = false;
+        }
+      }
+
+      nickOverlay.classList.remove("hidden");
+    }
+
+    function maybePromptFirstNick() {
+      if (!nickCloudReady) return;
+      if (!isPasswordGateClosed()) return;
+      if (!nickData.nick && nickOverlay.classList.contains("hidden")) {
+        openNickModal("first");
+      }
+    }
+
+    // Работа с базой таблицы лидеров
+    function getDbBaseUrl() {
+      const url = (LEADERBOARD_DB_URL || "").trim().replace(/\/+$/, "");
+      if (!url.startsWith("https://")) return "";
+      return url;
+    }
+
+    function loadLocalLeaderboardCache() {
+      try {
+        const raw = localStorage.getItem(LB_CACHE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveLocalLeaderboardCache(mapObj) {
+      try {
+        localStorage.setItem(LB_CACHE_KEY, JSON.stringify(mapObj));
+      } catch (_) {}
+    }
+
+    async function pushMyScoreToLeaderboard(force = false) {
+      if (!nickData.nick) return;
+      const entry = computeMyLeaderboardEntry();
+      const sig = `${entry.nick}|${entry.total}|${entry.current}`;
+      if (!force && sig === lastPushedSignature) return;
+      lastPushedSignature = sig;
+
+      const cache = loadLocalLeaderboardCache();
+      cache[_uid] = entry;
+      saveLocalLeaderboardCache(cache);
+
+      const base = getDbBaseUrl();
+      if (!base) return;
+
+      try {
+        await fetch(`${base}/flappy_leaderboard/${encodeURIComponent(_uid)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(entry)
+        });
+      } catch (_) {}
+    }
+
+    function scheduleLeaderboardPush(delayMs = 1200) {
+      if (!nickData.nick) return;
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        pushMyScoreToLeaderboard(false);
+      }, delayMs);
+    }
+
+    function renderLeaderboardEntries(entriesMap, fromRemote) {
+      const myEntry = computeMyLeaderboardEntry();
+      const merged = Object.assign({}, entriesMap || {});
+      if (nickData.nick) {
+        merged[_uid] = myEntry;
+      }
+
+      const list = Object.values(merged)
+        .filter((e) => e && typeof e.nick === "string" && e.nick.trim())
+        .map((e) => ({
+          uid: String(e.uid || ""),
+          nick: e.nick.trim(),
+          total: Number.isFinite(Number(e.total)) ? Math.max(0, Math.floor(Number(e.total))) : 0,
+          current: Number.isFinite(Number(e.current)) ? Math.max(0, Math.floor(Number(e.current))) : 0
+        }))
+        .sort((a, b) => b.total - a.total || b.current - a.current || a.nick.localeCompare(b.nick));
+
+      lbList.innerHTML = "";
+
+      if (list.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "lb-hint";
+        empty.textContent = "Пока в таблице никого нет. Задай ник и набери первые монеты!";
+        lbList.appendChild(empty);
+      } else {
+        list.forEach((item, index) => {
+          const row = document.createElement("div");
+          row.className = "lb-row" + (item.uid === _uid ? " is-me" : "");
+
+          const left = document.createElement("div");
+          left.className = "lb-left";
+
+          const rank = document.createElement("div");
+          rank.className = "lb-rank";
+          if (index === 0) rank.textContent = "🥇";
+          else if (index === 1) rank.textContent = "🥈";
+          else if (index === 2) rank.textContent = "🥉";
+          else rank.textContent = `${index + 1}.`;
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "lb-name";
+          nameEl.textContent = item.nick;
+          if (item.uid === _uid) {
+            const meTag = document.createElement("span");
+            meTag.className = "lb-me-tag";
+            meTag.textContent = "(вы)";
+            nameEl.appendChild(meTag);
+          }
+
+          left.appendChild(rank);
+          left.appendChild(nameEl);
+
+          const scoreEl = document.createElement("div");
+          scoreEl.className = "lb-score";
+          scoreEl.textContent = String(item.total);
+
+          const curSpan = document.createElement("span");
+          curSpan.className = "lb-score-cur";
+          curSpan.textContent = `/${item.current}`;
+          scoreEl.appendChild(curSpan);
+
+          row.appendChild(left);
+          row.appendChild(scoreEl);
+          lbList.appendChild(row);
+        });
+      }
+
+      const base = getDbBaseUrl();
+      if (!base) {
+        lbHint.textContent =
+          "Сейчас показан локальный список. Чтобы видеть всех игроков, создатель должен указать LEADERBOARD_DB_URL.";
+        lbHint.classList.remove("hidden");
+      } else if (!fromRemote) {
+        lbHint.textContent = "Не удалось загрузить онлайн-таблицу, показаны сохранённые данные.";
+        lbHint.classList.remove("hidden");
+      } else {
+        lbHint.classList.add("hidden");
+      }
+    }
+
+    async function loadAndShowLeaderboard() {
+      lbList.innerHTML = '<div class="lb-hint">⏳ Загружаем таблицу лидеров...</div>';
+      lbHint.classList.add("hidden");
+      await pushMyScoreToLeaderboard(true);
+
+      const base = getDbBaseUrl();
+      if (!base) {
+        renderLeaderboardEntries(loadLocalLeaderboardCache(), false);
+        return;
+      }
+
+      try {
+        const res = await fetch(`${base}/flappy_leaderboard.json`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+         const data = await res.json();
+        const mapObj = data && typeof data === "object" ? data : {};
+        saveLocalLeaderboardCache(mapObj);
+        renderLeaderboardEntries(mapObj, true);
+      } catch (_) {
+        renderLeaderboardEntries(loadLocalLeaderboardCache(), false);
+      }
+    }
+
+    // Применение списания 20 рекордных монет при повторной смене ника
+    function spendCoinsForRename() {
+      bestScore = Math.max(0, bestScore - RENAME_COST);
+      runStartRecord = bestScore;
+      nickData.nickSpent = (nickData.nickSpent || 0) + RENAME_COST;
+
+      // Синхронизируем списание с профилем скинов (локально и в CloudStorage)
+      if (typeof saveBestScore === "function") {
+        saveBestScore(bestScore);
+      }
+      try {
+        const raw = localStorage.getItem(PROFILE_LOCAL_KEY);
+        if (raw) {
+          const prof = JSON.parse(raw);
+          if (prof && prof.bestScore !== bestScore) {
+            prof.bestScore = bestScore;
+            prof.updatedAt = Date.now();
+            localStorage.setItem(PROFILE_LOCAL_KEY, JSON.stringify(prof));
+            if (_hasCloud) {
+              _tg.CloudStorage.setItem(PROFILE_CLOUD_KEY, JSON.stringify(prof), () => {});
+            }
+          }
+        }
+      } catch (_) {}
+
+      if (typeof updateHUD === "function") {
+        updateHUD();
+      }
+    }
+
+    // Отправка формы ника
+    nickForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cleaned = nickInput.value.trim().replace(/\s+/g, " ");
+
+      if (cleaned.length < 2 || cleaned.length > 18) {
+        nickError.textContent = "⚠️ Ник должен быть длиной от 2 до 18 символов.";
+        return;
+      }
+
+      if (nickModalMode === "rename") {
+        if (cleaned === nickData.nick) {
+          nickError.textContent = "⚠️ Введи новый ник, отличный от текущего.";
+          return;
+        }
+        const curBest = Math.max(0, Math.floor(typeof bestScore === "number" ? bestScore : 0));
+        if (curBest < RENAME_COST) {
+          nickError.textContent = `❌ Недостаточно рекордных монет (нужно ${RENAME_COST} 🏆).`;
+          return;
+        }
+        spendCoinsForRename();
+      }
+
+      nickData.nick = cleaned;
+      saveNickData(true);
+      nickInput.blur();
+      nickOverlay.classList.add("hidden");
+      pushMyScoreToLeaderboard(true);
+
+      if (!lbOverlay.classList.contains("hidden")) {
+        loadAndShowLeaderboard();
+      }
+    });
+
+    nickCancelBtn.addEventListener("click", () => {
+      nickInput.blur();
+      nickOverlay.classList.add("hidden");
+    });
+
+    nickOverlay.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+    menuNickPill.addEventListener("click", () => {
+      if (typeof state !== "undefined" && state !== "menu") return;
+      openNickModal("rename");
+    });
+
+    lbBtn.addEventListener("click", () => {
+      if (typeof state !== "undefined" && state !== "menu") return;
+      if (!nickData.nick) {
+        openNickModal("first");
+        return;
+      }
+      lbOverlay.classList.remove("hidden");
+      loadAndShowLeaderboard();
+    });
+
+    lbRefreshBtn.addEventListener("click", () => {
+      loadAndShowLeaderboard();
+    });
+
+    lbRenameBtn.addEventListener("click", () => {
+      openNickModal(nickData.nick ? "rename" : "first");
+    });
+
+    lbCloseBtn.addEventListener("click", () => {
+      lbOverlay.classList.add("hidden");
+    });
+
+    if (typeof playBtn !== "undefined" && playBtn) {
+      playBtn.addEventListener("click", () => {
+        lbOverlay.classList.add("hidden");
+      });
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Escape") {
+        if (!nickOverlay.classList.contains("hidden") && nickModalMode === "rename") {
+          nickOverlay.classList.add("hidden");
+        } else if (!lbOverlay.classList.contains("hidden")) {
+          lbOverlay.classList.add("hidden");
+        }
+      }
+    });
+
+    // Перехватываем updateHUD, чтобы любое изменение рекорда или покупка скина обновляли лидерборд
+    const _lbOrigUpdateHUD = updateHUD;
+    updateHUD = function () {
+      _lbOrigUpdateHUD();
+      refreshNickBadge();
+      if (typeof state !== "undefined" && state !== "playing") {
+        scheduleLeaderboardPush(600);
+      } else {
+        scheduleLeaderboardPush(2000);
+      }
+    };
+
+    // Следим за закрытием окон пароля и переключением главного меню
+    const observer = new MutationObserver(() => {
+      refreshNickBadge();
+      maybePromptFirstNick();
+    });
+
+    ["gauthOverlay", "gauthResetOverlay", "menuOverlay"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        observer.observe(el, { attributes: true, attributeFilter: ["class"] });
+      }
+    });
+
+    // Синхронизация ника и купленных скинов из Telegram CloudStorage
+    function initNickAndSkinsCloudSync() {
+      if (!_hasCloud) {
+        nickCloudReady = true;
+        refreshNickBadge();
+        maybePromptFirstNick();
+        scheduleLeaderboardPush(800);
+        return;
+      }
+
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        nickCloudReady = true;
+        refreshNickBadge();
+        maybePromptFirstNick();
+      }, 2800);
+
+      try {
+        _tg.CloudStorage.getItems([NICK_CLOUD_KEY, PROFILE_CLOUD_KEY], (err, values) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+
+          if (!err && values) {
+            if (values[NICK_CLOUD_KEY]) {
+              const cloudNick = normalizeNickData(values[NICK_CLOUD_KEY]);
+              if (cloudNick.updatedAt > nickData.updatedAt || (!nickData.nick && cloudNick.nick)) {
+                nickData = cloudNick;
+                try {
+                  localStorage.setItem(NICK_LOCAL_KEY, JSON.stringify(nickData));
+                } catch (_) {}
+              } else if (nickData.updatedAt > cloudNick.updatedAt && nickData.nick) {
+                saveNickData(false);
+              }
+            } else if (nickData.nick) {
+              saveNickData(false);
+            }
+
+            if (values[PROFILE_CLOUD_KEY]) {
+              try {
+                const prof = JSON.parse(values[PROFILE_CLOUD_KEY]);
+                if (prof && Array.isArray(prof.ownedSkins)) {
+                  cloudOwnedSkins = prof.ownedSkins;
+                }
+              } catch (_) {}
+            }
+          }
+
+          nickCloudReady = true;
+          refreshNickBadge();
+          maybePromptFirstNick();
+          scheduleLeaderboardPush(500);
+        });
+      } catch (_) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        nickCloudReady = true;
+        refreshNickBadge();
+        maybePromptFirstNick();
+      }
+    }
+
+    refreshNickBadge();
+    initNickAndSkinsCloudSync();
+  })();
+</script>
 </body>
 </html>
