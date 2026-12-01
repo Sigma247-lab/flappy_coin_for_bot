@@ -2081,5 +2081,228 @@
     initGamePassword();
   })();
 </script>
+<!-- === ДОПИСКА: ОБРАБОТКА ПЕРЕВЫПУСКА ПАРОЛЯ ОТ СОЗДАТЕЛЯ === -->
+<style>
+  .gauth-reset-overlay {
+    z-index: 120;
+  }
+
+  .gauth-forgot-btn {
+    margin-top: 10px;
+    width: 100%;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #93c5fd;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+
+  .gauth-forgot-btn:active {
+    transform: scale(0.96);
+  }
+
+  .gauth-forgot-box {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .gauth-forgot-box .btn {
+    margin-top: 10px;
+    padding: 11px 16px;
+    font-size: 15px;
+  }
+</style>
+
+<div id="gauthResetOverlay" class="gauth-overlay gauth-reset-overlay hidden">
+  <div id="gauthResetLoading" class="gauth-card">
+    <div class="gauth-icon">🔄</div>
+    <div class="gauth-title">Обновляем доступ...</div>
+    <div class="gauth-text">Проверяем перевыпуск пароля.</div>
+  </div>
+
+  <div id="gauthResetCard" class="gauth-card hidden">
+    <div class="gauth-icon">🔄</div>
+    <div class="gauth-title">Новый пароль!</div>
+    <div class="gauth-text">
+      Создатель перевыпустил ваш пароль для входа в игру.<br />
+      <span class="gauth-warning">Его можно узнать только один раз — обязательно запомните его!!!</span>
+    </div>
+    <div id="gauthResetPassDisplay" class="gauth-pass-box">--------</div>
+    <button id="gauthResetConfirmBtn" class="btn btn-primary" type="button">✅ Да, запомнил</button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const _tg = typeof tg !== "undefined" ? tg : (window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null);
+    const _uid = typeof tgUserId !== "undefined" ? tgUserId : "local";
+    const _hasCloud =
+      typeof hasCloudStorage !== "undefined"
+        ? hasCloudStorage
+        : Boolean(_tg && _tg.CloudStorage && typeof _tg.isVersionAtLeast === "function" && _tg.isVersionAtLeast("6.9"));
+
+    const AUTH_LOCAL_KEY = `flappy_coin_game_pass_${_uid}`;
+    const AUTH_CLOUD_KEY = "flappy_coin_game_pass";
+    const RESET_LOCAL_KEY = `flappy_coin_pass_reset_ver_${_uid}`;
+    const RESET_CLOUD_KEY = "flappy_coin_pass_reset_ver";
+
+    // Добавляем кнопку «Забыл пароль?» на экран входа в игру
+    const loginForm = document.getElementById("gauthLoginForm");
+    if (loginForm) {
+      const forgotBtn = document.createElement("button");
+      forgotBtn.type = "button";
+      forgotBtn.className = "gauth-forgot-btn";
+      forgotBtn.textContent = "❓ Забыл пароль?";
+
+      const forgotBox = document.createElement("div");
+      forgotBox.className = "gauth-forgot-box hidden";
+      forgotBox.innerHTML =
+        "Попроси создателя перевыпустить пароль: вернись в чат бота и нажми кнопку " +
+        "<strong>«🔑 Забыл пароль от игры»</strong> (или команду <strong>/resetgamepass</strong>).";
+
+      const backToBotBtn = document.createElement("button");
+      backToBotBtn.type = "button";
+      backToBotBtn.className = "btn btn-secondary";
+      backToBotBtn.textContent = "📩 Вернуться в бот";
+      backToBotBtn.addEventListener("click", () => {
+        if (_tg && typeof _tg.close === "function") {
+          _tg.close();
+        }
+      });
+
+      forgotBox.appendChild(backToBotBtn);
+      loginForm.appendChild(forgotBtn);
+      loginForm.appendChild(forgotBox);
+
+      forgotBtn.addEventListener("click", () => {
+        forgotBox.classList.toggle("hidden");
+      });
+    }
+
+    // Проверяем, одобрил ли создатель перевыпуск пароля (параметр ?pr=N)
+    const urlResetVer = parseInt(new URLSearchParams(window.location.search).get("pr") || "0", 10);
+    if (!Number.isFinite(urlResetVer) || urlResetVer <= 0) {
+      return;
+    }
+
+    const baseOverlay = document.getElementById("gauthOverlay");
+    const resetOverlay = document.getElementById("gauthResetOverlay");
+    const resetLoading = document.getElementById("gauthResetLoading");
+    const resetCard = document.getElementById("gauthResetCard");
+    const resetPassDisplay = document.getElementById("gauthResetPassDisplay");
+    const resetConfirmBtn = document.getElementById("gauthResetConfirmBtn");
+
+    resetOverlay.classList.remove("hidden");
+    resetOverlay.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+    function genFreshPass(length = 8) {
+      const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      let res = "";
+      if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+        const bytes = new Uint8Array(length);
+        window.crypto.getRandomValues(bytes);
+        for (let i = 0; i < length; i++) res += chars[bytes[i] % chars.length];
+      } else {
+        for (let i = 0; i < length; i++) res += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return res;
+    }
+
+    function savePair(localKey, cloudKey, val) {
+      try {
+        localStorage.setItem(localKey, val);
+      } catch (_) {}
+      if (_hasCloud) {
+        try {
+          _tg.CloudStorage.setItem(cloudKey, val, () => {});
+        } catch (_) {}
+      }
+    }
+
+    function getLocalResetVer() {
+      try {
+        const v = parseInt(localStorage.getItem(RESET_LOCAL_KEY) || "0", 10);
+        return Number.isFinite(v) && v >= 0 ? v : 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    let freshPass = null;
+
+    function processResetCheck(cloudVerRaw) {
+      const cloudVer = parseInt(cloudVerRaw || "0", 10);
+      const appliedVer = Math.max(
+        getLocalResetVer(),
+        Number.isFinite(cloudVer) && cloudVer > 0 ? cloudVer : 0
+      );
+
+      if (urlResetVer <= appliedVer) {
+        resetOverlay.classList.add("hidden");
+        return;
+      }
+
+      // Создатель одобрил новый перевыпуск — выдаём новый одноразовый пароль
+      freshPass = genFreshPass(8);
+      savePair(RESET_LOCAL_KEY, RESET_CLOUD_KEY, String(urlResetVer));
+      savePair(
+        AUTH_LOCAL_KEY,
+        AUTH_CLOUD_KEY,
+        JSON.stringify({ password: freshPass, confirmed: false })
+      );
+
+      resetPassDisplay.textContent = freshPass;
+      resetLoading.classList.add("hidden");
+      resetCard.classList.remove("hidden");
+    }
+
+    resetConfirmBtn.addEventListener("click", () => {
+      if (!freshPass) return;
+      savePair(
+        AUTH_LOCAL_KEY,
+        AUTH_CLOUD_KEY,
+        JSON.stringify({ password: freshPass, confirmed: true })
+      );
+      resetOverlay.classList.add("hidden");
+      if (baseOverlay) baseOverlay.classList.add("hidden");
+    });
+
+    if (!_hasCloud) {
+      processResetCheck("0");
+      return;
+    }
+
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      processResetCheck("0");
+    }, 3000);
+
+    try {
+      _tg.CloudStorage.getItem(RESET_CLOUD_KEY, (err, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        processResetCheck(err ? "0" : value);
+      });
+    } catch (_) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      processResetCheck("0");
+    }
+  })();
+</script>
 </body>
 </html>
